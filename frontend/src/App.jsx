@@ -225,7 +225,7 @@ export default function App() {
         return false
       }
       setComposeError(
-        err.response?.data?.detail || 'Failed to send email. Ensure Key Bank is available.'
+        err.response?.data?.detail || 'Failed to send email. Check network connection or try again.'
       )
       return false
     } finally {
