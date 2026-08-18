@@ -69,6 +69,22 @@ def verify_credentials(email_addr: str, credential: str, is_oauth: bool = False)
 from email.mime.base import MIMEBase
 from email import encoders
 
+def _send_via_gmail_api(access_token: str, msg: MIMEMultipart) -> None:
+    """Send using Gmail REST API — works on any cloud host, no SMTP ports needed."""
+    import requests as http
+    raw = base64.urlsafe_b64encode(msg.as_bytes()).decode("utf-8")
+    resp = http.post(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+        headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+        json={"raw": raw},
+        timeout=20,
+    )
+    if resp.status_code == 401:
+        raise AuthenticationError("Gmail API: access token expired or invalid.")
+    if resp.status_code not in (200, 201):
+        raise EmailServiceError(f"Gmail API send failed ({resp.status_code}): {resp.text[:200]}")
+
+
 def send_email(
     email_addr: str, credential: str, recipient: str, subject: str, body: str, is_html: bool = False, attachments: list = None, is_oauth: bool = False
 ) -> None:
@@ -82,7 +98,7 @@ def send_email(
     msg["To"] = recipient
     msg["Subject"] = subject
     msg.attach(MIMEText(body, "html" if is_html else "plain", "utf-8"))
-    
+
     if attachments:
         for att in attachments:
             main, sub = (att['content_type'].split('/') + ['octet-stream'])[:2]
@@ -92,20 +108,19 @@ def send_email(
             part.add_header("Content-Disposition", f'attachment; filename="{att["filename"]}"')
             msg.attach(part)
 
-    try:
-        with smtplib.SMTP_SSL(SMTP_HOST, 465, timeout=20) as smtp:
-            if is_oauth:
-                auth_string = generate_oauth2_string(email_addr, credential)
-                code, resp = smtp.docmd("AUTH", "XOAUTH2 " + auth_string)
-                if code != 235:
-                    raise AuthenticationError(f"SMTP OAuth Failed: {resp}")
-            else:
+    if is_oauth:
+        # Use Gmail REST API — avoids SMTP port blocking on cloud hosts
+        _send_via_gmail_api(credential, msg)
+    else:
+        # App-password path — use SMTP (works on local dev)
+        try:
+            with smtplib.SMTP_SSL(SMTP_HOST, 465, timeout=20) as smtp:
                 smtp.login(email_addr, credential)
-            smtp.sendmail(email_addr, [recipient], msg.as_string())
-    except smtplib.SMTPAuthenticationError:
-        raise AuthenticationError("Invalid Gmail credentials")
-    except (smtplib.SMTPException, OSError) as e:
-        raise EmailServiceError(f"Failed to send email over SMTP: {e}")
+                smtp.sendmail(email_addr, [recipient], msg.as_string())
+        except smtplib.SMTPAuthenticationError:
+            raise AuthenticationError("Invalid Gmail credentials")
+        except (smtplib.SMTPException, OSError) as e:
+            raise EmailServiceError(f"Failed to send email over SMTP: {e}")
 
 
 
