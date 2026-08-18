@@ -93,8 +93,7 @@ def send_email(
             msg.attach(part)
 
     try:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as smtp:
-            smtp.starttls()
+        with smtplib.SMTP_SSL(SMTP_HOST, 465, timeout=20) as smtp:
             if is_oauth:
                 auth_string = generate_oauth2_string(email_addr, credential)
                 code, resp = smtp.docmd("AUTH", "XOAUTH2 " + auth_string)
