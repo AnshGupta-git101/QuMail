@@ -93,7 +93,7 @@ def send_email(
             msg.attach(part)
 
     try:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=8) as smtp:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as smtp:
             smtp.starttls()
             if is_oauth:
                 auth_string = generate_oauth2_string(email_addr, credential)
@@ -105,8 +105,8 @@ def send_email(
             smtp.sendmail(email_addr, [recipient], msg.as_string())
     except smtplib.SMTPAuthenticationError:
         raise AuthenticationError("Invalid Gmail credentials")
-    except smtplib.SMTPException as e:
-        raise EmailServiceError(f"Failed to send email: {e}")
+    except (smtplib.SMTPException, OSError) as e:
+        raise EmailServiceError(f"Failed to send email over SMTP: {e}")
 
 
 

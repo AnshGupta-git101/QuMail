@@ -244,7 +244,7 @@ async def send(payload: SendEmailRequest) -> SendEmailResponse:
         if key_id:
             km.release_key(session.email, key_id)
         logger.error("send failed: %s", e)
-        raise HTTPException(status_code=502, detail="Failed to send email")
+        raise HTTPException(status_code=502, detail=f"Send failed: {e}")
 
     # SMTP accepted the message — only now is the one-time QKD key consumed.
     if key_id:
