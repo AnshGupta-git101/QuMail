@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuMail — SIH1523 Presentation</title>
+<style>
+  :root {
+    --blue: #2563eb;
+    --purple: #7c3aed;
+    --purple-300: #c4b5fd;
+    --bg: #0f172a;
+    --card: rgba(255,255,255,0.05);
+    --border: rgba(255,255,255,0.12);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --green: #10b981;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 700px at 20% -10%, #1e3a8a66 0%, transparent 60%),
+                radial-gradient(1000px 600px at 110% 110%, #4c1d9577 0%, transparent 55%),
+                var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+  .deck { height: 100vh; position: relative; }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 6vh 8vw;
+    opacity: 0; visibility: hidden; transform: translateX(40px);
+    transition: opacity .45s ease, transform .45s ease;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: translateX(0); }
+  .kicker {
+    text-transform: uppercase; letter-spacing: .18em;
+    font-size: 12px; color: var(--purple-300); font-weight: 700; margin-bottom: 14px;
+  }
+  h1 { font-size: clamp(2.2rem, 6vw, 4.2rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.4rem, 3.5vw, 2.3rem); font-weight: 800; margin-bottom: 8px; }
+  .sub { color: var(--muted); font-size: clamp(.95rem, 1.8vw, 1.25rem); margin-top: 10px; max-width: 60ch; line-height: 1.5; }
+  .sub b { color: var(--text); }
+  ul { list-style: none; margin-top: 22px; }
+  li {
+    padding: 12px 0 12px 34px; position: relative;
+    font-size: clamp(1rem, 1.9vw, 1.35rem); line-height: 1.4; color: #e2e8f0; max-width: 60ch;
+  }
+  li::before {
+    content: ""; position: absolute; left: 4px; top: 22px;
+    width: 12px; height: 12px; border-radius: 4px;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    box-shadow: 0 0 12px rgba(124,58,237,.6);
+  }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 26px; max-width: 1100px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 22px; transition: transform .2s, border-color .2s;
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--purple-300); }
+  .card h3 { font-size: 1rem; color: var(--purple-300); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+  .card p { font-size: .92rem; color: var(--muted); line-height: 1.5; }
+  table { border-collapse: collapse; margin-top: 26px; max-width: 1000px; width: 100%; }
+  th, td { text-align: left; padding: 13px 18px; border: 1px solid var(--border); font-size: clamp(.9rem, 1.6vw, 1.1rem); }
+  th { background: rgba(124,58,237,.18); color: var(--purple-300); text-transform: uppercase; letter-spacing: .05em; font-size: .8rem; }
+  td:last-child { color: var(--green); font-weight: 700; }
+  .mono { font-family: Consolas, 'Cascadia Mono', monospace; }
+  .badge {
+    display: inline-block; padding: 5px 12px; border-radius: 999px;
+    background: rgba(124,58,237,.2); border: 1px solid rgba(196,181,253,.4);
+    color: var(--purple-300); font-size: .8rem; font-weight: 700; margin-right: 8px;
+  }
+  .badge.green { background: rgba(16,185,129,.15); border-color: rgba(16,185,129,.4); color: var(--green); }
+  .badge.red { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.4); color: #fca5a5; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 24px; max-width: 1100px; counter-reset: step; }
+  .step { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; position: relative; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; top: -12px; left: 14px;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: .85rem;
+  }
+  .step b { display: block; margin: 6px 0 6px; }
+  .step span { font-size: .88rem; color: var(--muted); line-height: 1.5; }
+  .title-slide { text-align: center; align-items: center; }
+  .title-slide .logo {
+    width: 84px; height: 84px; border-radius: 24px; margin: 0 auto 22px;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; font-weight: 800; color: #fff; box-shadow: 0 0 40px rgba(124,58,237,.55);
+  }
+  .title-slide .tag { color: var(--purple-300); margin-top: 18px; font-size: clamp(1rem, 2vw, 1.3rem); font-weight: 600; }
+  .title-slide .meta { color: var(--muted); margin-top: 26px; font-size: .95rem; }
+  .note { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); width: min(820px, 90vw);
+    background: #1e293b; border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px;
+    color: #cbd5e1; font-size: .9rem; line-height: 1.5; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
+  .note.show { opacity: 1; }
+  .hud { position: fixed; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(255,255,255,.06); z-index: 10; }
+  .hud > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--blue), var(--purple)); transition: width .3s; }
+  .counter { position: fixed; right: 22px; bottom: 18px; color: var(--muted); font-size: .8rem; z-index: 10; }
+  .help { position: fixed; left: 22px; bottom: 18px; color: var(--muted); font-size: .75rem; z-index: 10; letter-spacing: .03em; }
+  @media (max-width: 640px) { .help { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- 1: Title -->
+  <section class="slide title-slide">
+    <div class="logo">Q</div>
+    <h1>QuMail</h1>
+    <div class="tag">Quantum-Secure Email for the Post-Quantum Era</div>
+    <div class="meta">Smart India Hackathon 2026 &middot; Problem SIH1523<br/>Team [Team Name] &middot; [College Name]</div>
+  </section>
+
+  <!-- 2: Problem -->
+  <section class="slide">
+    <div class="kicker">The Problem</div>
+    <h1>Traditional email encryption is about to break</h1>
+    <ul>
+      <li>RSA / ECC / PGP rely on math quantum computers can break (Shor's algorithm)</li>
+      <li>TLS only protects email <b>in transit</b> — not stored mail</li>
+      <li>"Harvest now, decrypt later" — today's mail, broken tomorrow</li>
+      <li>Email remains the #1 attack surface for enterprise &amp; government</li>
+    </ul>
+  </section>
+
+  <!-- 3: Solution -->
+  <section class="slide">
+    <div class="kicker">Our Solution</div>
+    <h1>QuMail = QKD + Familiar Email</h1>
+    <div class="grid2">
+      <div class="card"><h3>Quantum Keys</h3><p>Applies QKD keys from a simulated Key Manager (ETSI QKD 014-style) at the application layer.</p></div>
+      <div class="card"><h3>No New Infrastructure</h3><p>Reuses Gmail SMTP/IMAP — users keep their existing account.</p></div>
+      <div class="card"><h3>3 Security Levels</h3><p>From standard email to information-theoretically secure one-time pad.</p></div>
+      <div class="card"><h3>Hardware-Ready</h3><p>Interface is shaped for production QKD networks (ISRO, Toshiba links).</p></div>
+    </div>
+  </section>
+
+  <!-- 4: Security Levels -->
+  <section class="slide">
+    <div class="kicker">Security Model</div>
+    <h1>Three security levels</h1>
+    <table>
+      <tr><th>Level</th><th>Name</th><th>Cryptography</th><th>Verdict</th></tr>
+      <tr><td class="mono">L1</td><td>Standard</td><td>Plaintext + SMTP TLS</td><td>Convenient</td></tr>
+      <tr><td class="mono">L2</td><td>Quantum AES</td><td class="mono">QKD &rarr; HKDF &rarr; AES-256-GCM</td><td>Quantum-resistant</td></tr>
+      <tr><td class="mono">L3</td><td>One-Time Pad</td><td class="mono">QKD key XOR message</td><td>Perfect secrecy</td></tr>
+    </table>
+    <div class="sub" style="margin-top:18px">Keys are <b>single-use</b> — consumed on send/read, never reused.</div>
+  </section>
+
+  <!-- 5: Architecture -->
+  <section class="slide">
+    <div class="kicker">Architecture</div>
+    <h1>React &middot; FastAPI &middot; SQLite Key Banks</h1>
+    <div class="steps">
+      <div class="step"><b>Frontend</b><span>React + Vite + Tailwind — Outlook-style 3-pane UI.</span></div>
+      <div class="step"><b>API</b><span>FastAPI: auth, email, encryption, Key Manager endpoints.</span></div>
+      <div class="step"><b>Services</b><span>SMTP/IMAP, AES-GCM &amp; OTP, simulated QKD KM.</span></div>
+      <div class="step"><b>Storage</b><span>SQLite paired Alice/Bob key banks.</span></div>
+    </div>
+    <div class="sub">The wire only carries an <b>encrypted envelope</b> (ciphertext + nonce + key_id). Keys never leave the Key Manager.</div>
+  </section>
+
+  <!-- 6: Key Lifecycle -->
+  <section class="slide">
+    <div class="kicker">Security</div>
+    <h1>Secure key lifecycle</h1>
+    <div class="steps">
+      <div class="step"><b>Reserve</b><span>KM checks out a key for this message.</span></div>
+      <div class="step"><b>Encrypt</b><span>AES-GCM or OTP at the chosen level.</span></div>
+      <div class="step"><b>Send</b><span>SMTP delivers the envelope.</span></div>
+      <div class="step"><b>Consume</b><span>Key marked used only on success.</span></div>
+      <div class="step"><b>Release</b><span>Failed send returns the key to the bank.</span></div>
+    </div>
+    <ul>
+      <li>No raw key material ever leaves the backend</li>
+      <li>Tampered ciphertext fails authentication — detected, not just rejected</li>
+      <li>Explicit <span class="mono">key_id</span> tracking end-to-end</li>
+    </ul>
+  </section>
+
+  <!-- 7: QKD Demo -->
+  <section class="slide">
+    <div class="kicker">Live Feature</div>
+    <h1>The QKD Demo (BB84)</h1>
+    <ul>
+      <li>Alice encodes random bits as photon polarizations</li>
+      <li>Photons travel the optical channel to Bob</li>
+      <li>Bob measures in random bases &rarr; both keep matching bits (sifting)</li>
+      <li>Toggle <b>Eve</b>: eavesdropping introduces ~25% error rate &rarr; <b>key discarded</b></li>
+    </ul>
+    <div class="sub">Built into the app — <b>"Try the Visual QKD Demo"</b> button on the login screen.</div>
+  </section>
+
+  <!-- 8: Demo Walkthrough -->
+  <section class="slide">
+    <div class="kicker">Demo Walkthrough</div>
+    <h1>The live loop, under a minute</h1>
+    <div class="steps">
+      <div class="step"><b>Connect Alice</b><span>Demo account, one click.</span></div>
+      <div class="step"><b>Compose L3</b><span>One-Time Pad, watch the budget bar.</span></div>
+      <div class="step"><b>Hacker's View</b><span>Real ciphertext on the wire.</span></div>
+      <div class="step"><b>Connect Bob</b><span>Message decrypts — verified.</span></div>
+    </div>
+    <div class="sub" style="margin-top:18px">QKD telemetry shows the key <b>consumed</b> — proving single-use.</div>
+  </section>
+
+  <!-- 9: Impact -->
+  <section class="slide">
+    <div class="kicker">Impact &amp; Future</div>
+    <h1>Built today, ready for tomorrow</h1>
+    <div class="grid2">
+      <div class="card"><h3>Today</h3><p>End-to-end quantum-secure email on Gmail &middot; 31 automated tests &middot; visual QKD demo &middot; full docs.</p></div>
+      <div class="card"><h3>Next</h3><p>Real QKD hardware / ETSI KM integration (ISRO, Toshiba) &middot; attachments &middot; OAuth2 &middot; multi-provider.</p></div>
+    </div>
+    <div class="sub" style="margin-top:18px">Enterprise-grade key management and audit logs on the roadmap.</div>
+  </section>
+
+  <!-- 10: Thank You -->
+  <section class="slide title-slide">
+    <div class="logo">Q</div>
+    <h1>Thank You</h1>
+    <div class="tag">Quantum-secure email today</div>
+    <div class="meta">Questions?</div>
+  </section>
+
+</div>
+
+<div class="note" id="notes"></div>
+<div class="hud"><div id="bar"></div></div>
+<div class="counter" id="counter"></div>
+<div class="help">&#8592; / &#8594; navigate &middot; N notes &middot; F fullscreen</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const notes = [
+    "Good morning, judges. Today we present QuMail — an email client that puts quantum cryptography to work today, protecting messages against tomorrow's quantum computers.",
+    "The clock is ticking on RSA and ECC. A future quantum computer can factor RSA-2048 in hours. Emails sent today can be recorded and decrypted later — 'harvest now, decrypt later'. PGP does not fix this.",
+    "We don't replace email — we make it quantum-safe. The user keeps Gmail; the keys come from a Quantum Key Manager, exactly like production QKD networks.",
+    "Level 2 uses a quantum-derived key to seed AES-256-GCM — fast and quantum-resistant. Level 3 is a true one-time pad: information-theoretically secure. Ciphertext alone reveals nothing, ever.",
+    "Keys live in a Key Manager, not in the email. The wire only carries an encrypted envelope tagged with a key ID. The actual key is destroyed after one use.",
+    "This lifecycle is the core of our implementation. Keys are consumed only after a successful send and released on failure — we test this. Tampering fails AES-GCM authentication and surfaces a clear error.",
+    "This is the heart of QKD — the no-cloning theorem. Eve cannot copy a photon; she must disturb it, and we detect her. We'll show this live in the app.",
+    "We'll run the live app now. It takes under a minute and shows the whole loop: encrypt, transmit, decrypt, verify, plus key-bank telemetry.",
+    "The interface is deliberately ETSI-QKD-014-shaped, so production Key Managers plug in without changing the rest of the app. This is deployable for enterprises and government.",
+    "Thank you. We welcome questions on the QKD simulation, the one-time pad, or how we'd integrate real quantum hardware."
+  ];
+  let i = 0;
+  const notesEl = document.getElementById('notes');
+  const bar = document.getElementById('bar');
+  const counter = document.getElementById('counter');
+  const show = (idx) => {
+    slides.forEach((s, k) => s.classList.toggle('active', k === idx));
+    bar.style.width = ((idx + 1) / slides.length * 100) + '%';
+    counter.textContent = (idx + 1) + ' / ' + slides.length;
+    if (notesEl.classList.contains('show')) notesEl.textContent = 'Presenter notes: ' + (notes[idx] || '');
+  };
+  const next = () => { i = Math.min(i + 1, slides.length - 1); show(i); };
+  const prev = () => { i = Math.max(i - 1, 0); show(i); };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') next();
+    else if (e.key === 'ArrowLeft') prev();
+    else if (e.key.toLowerCase() === 'n') { notesEl.classList.toggle('show'); if (notesEl.classList.contains('show')) notesEl.textContent = 'Presenter notes: ' + (notes[i] || ''); }
+    else if (e.key.toLowerCase() === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+  });
+  document.addEventListener('click', (e) => { if (e.target === document.body || e.target === document.querySelector('.deck')) next(); });
+  show(0);
+</script>
+</body>
+</html>

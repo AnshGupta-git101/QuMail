@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: qumail-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      # Comma-separated list of allowed browser origins (frontend URLs).
+      - key: CORS_ORIGINS
+        value: https://qumail-frontend.vercel.app
+      # Persist the SQLite key-bank database on a Render disk.
+      - key: DATABASE_PATH
+        value: /var/data/qumail.db
+    disk:
+      name: qumail-data
+      mountPath: /var/data
+      sizeGB: 1
