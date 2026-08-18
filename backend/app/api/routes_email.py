@@ -61,12 +61,15 @@ def _prepare_secure_body(
     """
     try:
         key_record = km.reserve_key(sender, recipient)
-    except KeyBankExhausted as e:
-        raise HTTPException(
-            status_code=409,
-            detail=f"No available QKD keys for {recipient}. "
-            "Generate a key bank via POST /api/km/demo/generate-bank first.",
-        ) from e
+    except KeyBankExhausted:
+        try:
+            km.generate_bank(sender, recipient, 50, 1024)
+            key_record = km.reserve_key(sender, recipient)
+        except Exception as e:
+            raise HTTPException(
+                status_code=409,
+                detail=f"No available QKD keys for {recipient} and auto-generation failed."
+            ) from e
 
     try:
         if security_level == 2:
